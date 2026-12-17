@@ -8,7 +8,10 @@ The agent starts one reviewer subagent for each PR, and the reviewers work in pa
    - **Context**: the reviewer reads the PR, its diff, the code around the diff, and the review comments that exist.
    - **Design doc**: the reviewer looks for the design doc in the PR links, in the repo, and then in Glean.
    - **Review**: the reviewer checks the Go rules, separation of concerns, logic, architecture, and the design doc.
-   - **Post**: the reviewer posts one review, with inline comments and suggested fixes.
+   - **Post**: the reviewer posts one review, with one inline comment and suggested fix for each finding.
+     A finding that is not on a line of the diff goes in its own PR comment.
+     Each comment follows the [mono review bot format](https://github.com/chainguard-dev/mono/blob/main/docs/ai-cicd/personal-review-bots.md):
+     the finding starts with `high:`, `medium:`, or `low:`, and the comment ends with the `<!-- mono-review-bot: bot=slop-review v=1 -->` marker.
 3. **Report**: the agent gives you a table of the PRs, with the verdict and the number of findings for each PR.
 
 ```mermaid

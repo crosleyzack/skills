@@ -13,6 +13,10 @@ Each round, a reviewer fixes failed checks, runs the `/slop-review` review, and 
      It also resolves the `/slop-review` threads it declined, and keeps the declined threads of other reviewers open.
      It amends the one commit and pushes with `--force-with-lease`, so a PR that starts with one commit keeps one commit.
      The loop stops when a round has no findings, or after the maximum number of rounds (5 by default).
+   - **Format**: each comment follows the [mono review bot format](https://github.com/chainguard-dev/mono/blob/main/docs/ai-cicd/personal-review-bots.md).
+     It ends with the `<!-- mono-review-bot: bot=slop-review v=1 -->` marker.
+     The reviewer uses the marker to find its own comments and the `/slop-review` findings.
+     The reviewer comments only: it never approves and never requests changes.
 4. **Report**: the agent gives you a table of the PRs, and what each reviewer fixed, declined, and left open.
 
 ```mermaid

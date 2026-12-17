@@ -38,7 +38,7 @@ Even for a single PR, use a subagent so the review context stays out of this con
 
 Wait for every reviewer to finish (don't poll; you're notified). Then give the user one compact table:
 
-| PR | Verdict | Findings (blocking / total) | Review |
+| PR | Verdict | Findings (high / medium / low) | Review |
 |---|---|---|---|
 
-followed by a 1–3 line summary per PR of the most important issues, and the design doc each reviewer used (or "none found"). Every PR must end with a posted review. If a reviewer returned without one, post its findings yourself with `gh pr comment <url> --body-file <file>` (🤖-prefixed); only if that fails too, report the error and include the findings inline.
+followed by a 1–3 line summary per PR of the most important issues, and the design doc each reviewer used (or "none found"). Every PR must end with a posted review. If a reviewer returned without one, post each of its findings yourself as its own `gh pr comment <url> --body-file <file>`, in the format of §4 of `reviewer.md`, with the marker as the last line; only if that fails too, report the error and include the findings inline.

@@ -56,23 +56,34 @@ Compare the implementation to the doc: missing requirements, behaviour that cont
 
 ## 4. Write the comments
 
+Follow the review bot format of chainguard-dev/mono (`docs/ai-cicd/personal-review-bots.md`) on every repo.
+Every review body, inline comment, and PR comment you post ends with this marker, once, as its last line:
+
+```
+<!-- mono-review-bot: bot=slop-review v=1 -->
+```
+
 Each finding becomes one inline comment on a line that's in the diff (right side for added/changed code). Format:
 
 ````
-🤖 **[<category>] <one-line problem>** (<blocking|non-blocking>)
+<severity>: **[<category>] <one-line problem>**
 
 <why, 1–3 sentences, cite the rule or skill, e.g. golang-deslop §2>
 
 ```suggestion
 <replacement for exactly the commented line(s)>
 ```
+
+<!-- mono-review-bot: bot=slop-review v=1 -->
 ````
 
-- Every comment body, and the review body, starts with the 🤖 emoji.
+- The body starts with exactly `high:`, `medium:`, or `low:`, lowercase, with nothing before it: no emoji, bold, or heading.
+  - `high` and `medium` are real failures. Name the input or state, the wrong outcome, and the file and line where it happens.
+  - `low` is a question, a rule or style violation with no traced failure, or a finding you could not trace all the way.
 - Category is one of `deslop`, `go-style`, `separation-of-concerns`, `logic`, `architecture`, `design-doc`.
 - Use a ```` ```suggestion ```` block when the fix fits in the commented line range (use `start_line`/`line` for multi-line ranges). Otherwise give a short code snippet or concrete instructions instead.
-- If a finding concerns code outside the diff, or is PR-wide (architecture, design doc), put it in the review body, not inline.
-- One comment per issue. If the same rule is broken in many places, comment on the first two and list the rest in the body.
+- If a finding concerns code outside the diff, or is PR-wide (architecture, design doc), post it as its own PR comment in the same format, not in the review body.
+- One finding per comment, and one comment per finding. If the same rule is broken in many places, comment on the first place and list the other `path:line` locations in that comment.
 
 Before posting, re-read each finding and drop any you can't defend from the code.
 
@@ -86,7 +97,7 @@ Build a JSON file in a temp dir:
 {
   "commit_id": "<headRefOid>",
   "event": "COMMENT",
-  "body": "🤖 <summary: verdict, top issues, design doc used or 'no design doc found', PR-wide findings>",
+  "body": "🤖 <short summary: verdict, counts by severity, design doc used or 'no design doc found'>\n\n<!-- mono-review-bot: bot=slop-review v=1 -->",
   "comments": [
     {"path": "pkg/foo/foo.go", "line": 42, "side": "RIGHT", "body": "..."},
     {"path": "pkg/foo/foo.go", "start_line": 10, "line": 14, "side": "RIGHT", "body": "..."}
@@ -94,16 +105,19 @@ Build a JSON file in a temp dir:
 }
 ```
 
+Keep the review body under 2000 characters, with no findings in it.
 The review is posted immediately with `"event": "COMMENT"`. Never use `APPROVE` or `REQUEST_CHANGES`.
 
 ```bash
 gh api repos/<owner>/<repo>/pulls/<n>/reviews -X POST --input <file>.json
 ```
 
-- No findings: post with an empty `comments` array and a body like `🤖 Slop review: clean. <one line on what was checked, design doc used or 'no design doc found'>`.
-- 422 on a comment's line: move that comment into the body (with `path:line`) and retry.
-- Fails because the user already has a pending review on this PR: don't delete or submit their draft. Post everything as a single PR comment instead: `gh pr comment <url> --body-file <file>.md`, with the 🤖 summary followed by each finding as `path:line` + comment body.
-- Any other failure: retry once, then fall back to `gh pr comment` the same way. Only if that also fails, return the findings and the error.
+Post each finding that is not inline as its own PR comment: `gh pr comment <url> --body-file <file>.md`.
+
+- No findings: post with an empty `comments` array and a body like `🤖 Slop review: clean. <one line on what was checked, design doc used or 'no design doc found'>`, followed by the marker.
+- 422 on a comment's line: remove that comment from the review, add `path:line` to its body, post it as its own PR comment, and retry the review.
+- Fails because the user already has a pending review on this PR: don't delete or submit their draft. Post the summary as one PR comment, and each finding as its own PR comment with `path:line` added to its body.
+- Any other failure: retry once, then fall back to PR comments the same way. Only if that also fails, return the findings and the error.
 
 ## 6. Return
 
@@ -111,7 +125,7 @@ Return to the caller, concisely:
 
 - PR URL and title
 - Verdict: `clean`, `minor issues`, or `needs work`
-- Counts: blocking / total findings, by category
+- Counts: findings by severity (`high` / `medium` / `low`) and by category
 - Top 3 issues, one line each
 - Design doc used (link) or "none found"
 - Review or comment URL (`html_url` from the response), or the error if both posting attempts failed
